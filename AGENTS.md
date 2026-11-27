@@ -1,0 +1,122 @@
+# AGENTS.md — Guia de Trabalho para IAs (Gemini, Claude, Codex, etc.)
+
+Este arquivo documenta exatamente como trabalhamos neste repositório para que qualquer assistente de IA consiga continuar o desenvolvimento com segurança e sem quebrar o protocolo do carro.
+
+---
+
+## 1. Regra de Ouro: 100% Java (NUNCA editar `.smali` à mão)
+
+- Toda alteração de lógica deve ser feita exclusivamente nos arquivos `.java` em:
+  - `rea_source/sources/com/nwd/can/service/impl/carcase/honda/raise/` (`CanManager.java`, `CanProtocalUtil.java`)
+  - `rea_source/sources/com/nwd/can/service/impl/manager/nwd/` (`CanSourceManager.java`, `MediaSessionWatcher.java`, `CanMonitorLogger.java`)
+- O pipeline transforma esses `.java` em `.class` → `.dex` (`d8`) → `.smali` (`apktool d`) → injeta no `work_apk/` → empacota e assina.
+
+---
+
+## 2. Alvo Ativo e Mapeamento de DEX
+
+- **Veículo:** Honda Civic 2012–2015 High (`carversion_honda_civic_2012_14_h`)
+- **Caixinha CAN:** Raise (`RAISE_2E`, `38400` bps)
+- **Classe ativa** (confirmada em `work_apk/res/xml/config_factory_carbands_info.xml`):
+  - `com.nwd.can.service.impl.carcase.honda.raise.CanManager`
+- **Distribuição nos DEXs do `work_apk/`:**
+  - `classes.dex` (`work_apk/smali/com/nwd/can/service/impl/carcase/honda/raise/`) ← `CanManager*`, `CanProtocalUtil*`
+  - `classes2.dex` (`work_apk/smali_classes2/com/nwd/can/service/impl/manager/nwd/`) ← `CanSourceManager*`, `MediaSessionWatcher*`, `CanMonitorLogger*`
+- **Importante:** Antes de copiar novos `.smali`, remova os `.smali` antigos com o mesmo prefixo (`CanManager.smali`, `CanManager$*.smali`, etc.) para não sobrar classe anônima órfã (`$17`, `$18`, etc.), mas **nunca** apague classes de terceiros na mesma pasta (como `ProtocalConst.smali`).
+
+---
+
+## 3. Protocolo Honda Civic `RAISE_2E` — Fatos Verificados
+
+Não assuma comportamento de outros perfis (`honda/binary`, `honda/simple`, etc.) sem checar:
+
+1. **ID3 / i-MID (`0xCB`):**
+   - `type=1`: ASCII (usado em Caller ID / BT Phone, terminador `0x0F`).
+   - `type=2` (título), `type=3` (álbum), `type=4` (artista), `type=5` (`"   "`): encoding `UnicodeLittleUnmarked` (UTF-16LE), **máximo 30 bytes** (15 caracteres) para preservar o terminador `0x00 0x00` no buffer de 33 bytes.
+   - Sequência correta de envio: `type=2` → `300 ms` → `type=3` → `300 ms` → `type=4` → `300 ms` → `type=5 ("   ")` **uma única vez** por mudança de faixa/metadado. **Nunca** crie loop periódico (como 8000 ms), pois causa flicker na i-MID.
+2. **BT Music (`i == 21`, `SOURCE_BT_AUDIO`):**
+   - Deve enviar `0xC0 0x0B 0x30` (`(11, 48)` em `isSpecial`, `(6)` caso contrário).
+   - **Nunca** envie `requestMediaInfo` (`0xC3`) nem `requestID3Setting` (`0xCB`) quando a fonte for `21` — a caixinha Raise trava/congela se receber `0xC3`/`0xCB` em modo `0B 30`.
+   - `MediaSessionWatcher.dispatchMediaInfo` deve retornar imediatamente se `sm.mSourceId == 21` ou `-125`.
+3. **Rádio (`i == 4`):**
+   - `onCanSourceChange(4)` envia `(1, 1)` (`0xC0 0x01 0x01`) apenas quando realmente entrou no Rádio (`mLastSource != 4`).
+   - `requestRadioSetting` envia `0xC2`.
+   - **Nunca** envie `requestBtStatusSetting` (`0xC3 0x04 ...`) para estados BT ociosos (`0`, `1`, `5`) se `mLastSource != -125`; isso derruba a estação do Rádio para `0` ao acordar a central.
+4. **AUX e CD/DVD:**
+   - AUX (`7`, `20`, `26`) → `(7, 48)` (ou `(3)`).
+   - CD/DVD (`1`, `18`) → `(2, 16)` (ou `(2)`).
+5. **Relógio e Data (`0xC6`):**
+   - `0xC6 0x50` sincroniza Hora/Minuto/Segundo.
+   - `0xC6 0x51` no `honda/raise/CanProtocalUtil.java` é `mLock_RemoteWindowControl_cb`, **não** comando de data. A i-MID do Civic 2012–2015 High não possui comando de data nesse protocolo.
+
+---
+
+## 4. Regras de Compilação (`javac` / `d8` / `apktool` / `apksigner`)
+
+- Sempre passe **`-J-Xss8m`** no `javac` (o código descompilado tem métodos grandes que estouram a stack padrão).
+- Sempre passe **`-sourcepath "stubs;rea_source\sources"`** com `stubs` **primeiro**, evitando que o `javac` puxe arquivos quebrados do dump completo do JADX.
+- Filtre apenas os `.class` pertencentes às 5 classes alvo (`CanMonitorLogger`, `CanProtocalUtil`, `CanManager`, `CanSourceManager`, `MediaSessionWatcher` e suas `$*.class`) antes de rodar `d8 --min-api 21`.
+- Sempre faça `zipalign -f -p 4`, assine com `apksigner sign` e confirme `apksigner verify -v` com exit code `0`.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$sdk = "$env:LOCALAPPDATA\Android\Sdk"
+$bt = "$sdk\build-tools\36.0.0"
+$androidJar = "$sdk\platforms\android-37.0\android.jar"
+$apktool = (Get-ChildItem "tools\apktool*.jar" | Select-Object -First 1).FullName
+
+Remove-Item -Recurse -Force build_out, build_dex, build_smali -ErrorAction SilentlyContinue
+Remove-Item -Force dex_only.zip, unsigned.apk, aligned.apk -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force build_out, build_dex, build_smali | Out-Null
+
+$sources = @(
+    "rea_source\sources\com\nwd\can\service\impl\manager\nwd\CanMonitorLogger.java",
+    "rea_source\sources\com\nwd\can\service\impl\manager\nwd\CanSourceManager.java",
+    "rea_source\sources\com\nwd\can\service\impl\manager\nwd\MediaSessionWatcher.java",
+    "rea_source\sources\com\nwd\can\service\impl\carcase\honda\raise\CanProtocalUtil.java",
+    "rea_source\sources\com\nwd\can\service\impl\carcase\honda\raise\CanManager.java"
+)
+
+& javac -J-Xss8m -source 1.8 -target 1.8 -encoding UTF-8 -bootclasspath $androidJar -classpath "libs\*;stubs;rea_source\sources" -sourcepath "stubs;rea_source\sources" -d build_out @sources
+if ($LASTEXITCODE -ne 0) { throw "javac failed" }
+
+$keepPrefixes = @('CanMonitorLogger', 'CanProtocalUtil', 'CanManager', 'CanSourceManager', 'MediaSessionWatcher')
+$kept = Get-ChildItem -Recurse -Path build_out -Filter '*.class' | Where-Object {
+    $base = [System.IO.Path]::GetFileNameWithoutExtension($_.Name)
+    $keepPrefixes | Where-Object { $base -eq $_ -or $base.StartsWith("$_`$") }
+}
+$keptPaths = $kept | ForEach-Object { $_.FullName }
+
+& "$bt\d8.bat" --min-api 21 --output build_dex $keptPaths
+Compress-Archive -Path build_dex\classes.dex -DestinationPath dex_only.zip -Force
+& java -jar $apktool d -f -r dex_only.zip -o build_smali
+
+$raiseDst = "work_apk\smali\com\nwd\can\service\impl\carcase\honda\raise"
+$nwdDst   = "work_apk\smali_classes2\com\nwd\can\service\impl\manager\nwd"
+foreach ($name in @('CanManager', 'CanProtocalUtil')) {
+    Remove-Item -Force "$raiseDst\$name.smali", "$raiseDst\$name`$*.smali" -ErrorAction SilentlyContinue
+}
+foreach ($name in @('CanMonitorLogger', 'CanSourceManager', 'MediaSessionWatcher')) {
+    Remove-Item -Force "$nwdDst\$name.smali", "$nwdDst\$name`$*.smali" -ErrorAction SilentlyContinue
+}
+Copy-Item -Force "build_smali\smali\com\nwd\can\service\impl\carcase\honda\raise\*" $raiseDst
+Copy-Item -Force "build_smali\smali\com\nwd\can\service\impl\manager\nwd\*" $nwdDst
+
+New-Item -ItemType Directory -Force APK_PATCHED | Out-Null
+& java -jar $apktool b work_apk -o unsigned.apk
+& "$bt\zipalign.exe" -f -p 4 unsigned.apk aligned.apk
+& "$bt\apksigner.bat" sign --key tools\platform.pk8 --cert tools\platform.x509.pem --out APK_PATCHED\CanAllInOne.apk aligned.apk
+& "$bt\apksigner.bat" verify -v APK_PATCHED\CanAllInOne.apk
+```
+
+---
+
+## 5. Depuração em Campo (`can_monitor.log`)
+
+- Os logs reais do carro são gravados em `Download/can_monitor.log` na central Android via `CanMonitorLogger.log(tag, msg)`.
+- Tags principais:
+  - `SRC` / `APP_SRC` / `APP_START` / `POWER` — mudanças de fonte, `appId` e energia MCU
+  - `TX_SRC`, `TX_RADIO`, `TX_MEDIA`, `TX_ID3`, `TX_BT`, `TX_TIME` — frames enviados para a caixinha CAN
+  - `MEDIA` / `MEDIA_SKIP` — metadados capturados pelo `MediaSessionWatcher`
+  - `RX` / `ERR_RX` — frames recebidos da caixinha CAN e eventuais exceções de parsing
+- Nunca adicione logs em caminhos de alta frequência sem deduplicação (ex.: callbacks repetidos do Spotify), pois `CanMonitorLogger` faz I/O síncrono e pode travar a main thread.

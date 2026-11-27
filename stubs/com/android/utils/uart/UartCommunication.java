@@ -1,0 +1,1 @@
+package com.android.utils.uart; public class UartCommunication implements ICommunicator { public boolean sendData(byte[] b){return true;} public boolean sendBytes(byte[] b){return true;} public void writeData(byte[] b){} public int readData(byte[] b,int a,int c){return 0;} public void release(){} }

@@ -1,0 +1,1 @@
+package com.nwd.can.sdk.util; import android.content.Context; import com.nwd.can.sdk.data.define.CanConfig; public class CanConfigUtil { public static CanConfig getConfigFromDb(Context c){return null;} public static boolean getOriginalLeftOrRightCamera(Context c){return false;} public static void setOriginalLeftOrRightCamera(Context c,boolean b){} }

@@ -1,0 +1,54 @@
+# Build artifacts & temp directories
+build_out/
+build_dex/
+build_smali/
+dex_only.zip
+unsigned.apk
+aligned.apk
+
+# Large binaries, decompiled APK dumps & external tools
+APK_ORIGINAL/
+APK_PATCHED/
+work_apk/
+tools/
+libs/
+*.apk
+*.dex
+*.jar
+*.log
+
+# Decompiled noise outside patched packages (keep only patched Honda Raise & NWD manager sources + stubs)
+rea_source/*
+!rea_source/sources/
+rea_source/sources/*
+!rea_source/sources/com/
+rea_source/sources/com/*
+!rea_source/sources/com/nwd/
+rea_source/sources/com/nwd/*
+!rea_source/sources/com/nwd/can/
+rea_source/sources/com/nwd/can/*
+!rea_source/sources/com/nwd/can/sdk/
+rea_source/sources/com/nwd/can/service/
+rea_source/sources/com/nwd/can/service/*
+!rea_source/sources/com/nwd/can/service/impl/
+rea_source/sources/com/nwd/can/service/impl/*
+!rea_source/sources/com/nwd/can/service/impl/carcase/
+rea_source/sources/com/nwd/can/service/impl/carcase/*
+!rea_source/sources/com/nwd/can/service/impl/carcase/honda/
+rea_source/sources/com/nwd/can/service/impl/carcase/honda/*
+!rea_source/sources/com/nwd/can/service/impl/carcase/honda/raise/
+!rea_source/sources/com/nwd/can/service/impl/manager/
+rea_source/sources/com/nwd/can/service/impl/manager/*
+!rea_source/sources/com/nwd/can/service/impl/manager/nwd/
+
+# Signing keys & certificates (never commit private keys)
+*.pk8
+*.pem
+*.jks
+*.keystore
+
+# OS / IDE files
+.DS_Store
+Thumbs.db
+.idea/
+*.iml

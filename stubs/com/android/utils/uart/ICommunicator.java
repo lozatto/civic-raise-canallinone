@@ -1,0 +1,1 @@
+package com.android.utils.uart; public interface ICommunicator { boolean sendData(byte[] b); boolean sendBytes(byte[] b); void writeData(byte[] b); int readData(byte[] b,int a,int c); void release(); }

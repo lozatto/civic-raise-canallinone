@@ -1,0 +1,1 @@
+package com.nwd.can.service.util; import android.content.Context; public class CanUtil { public static final String UART_CONFIG=""; public static boolean isScreenPortraitStatus(Context c){return false;} public static int getDisplayMetricsWidth(Context c){return 1024;} public static int getDisplayMetricsHeight(Context c){return 600;} }

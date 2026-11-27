@@ -1,0 +1,1 @@
+package com.nwd.can.service.impl.manager.nwd; import com.android.utils.uart.UartCommunication; import com.nwd.can.service.abs.AbsCanProtocal; public class CommonProtocalManager { public static CommonProtocalManager getInstance(){return null;} public void initCanProtocal(AbsCanProtocal p,UartCommunication u){} public void setUartCommunication(UartCommunication u){} }

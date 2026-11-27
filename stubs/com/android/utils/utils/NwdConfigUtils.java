@@ -1,0 +1,1 @@
+package com.android.utils.utils; public class NwdConfigUtils { public static String getUsb1Path(){return"";} public static String getUsb2Path(){return"";} public static String getUsb3Path(){return"";} public static String getUsb4Path(){return"";} public static String getMediaCardPath(){return"";} public static String getMapCardPath(){return"";} }

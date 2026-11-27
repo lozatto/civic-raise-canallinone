@@ -1,0 +1,80 @@
+package com.nwd.can.service.abs;
+
+/* loaded from: classes.dex */
+public abstract class AbsParams {
+    public static final byte MSG_4X4_INFO = 31;
+    public static final byte MSG_AC_ENTER = 7;
+    public static final byte MSG_AC_EXIT = 8;
+    public static final byte MSG_AMP_INFO = 4;
+    public static final byte MSG_BATTERY_INFO = 24;
+    public static final byte MSG_CAR_INFO = 22;
+    public static final byte MSG_CAR_UI = 33;
+    public static final byte MSG_CD_ENTER = 12;
+    public static final byte MSG_CD_EXIT = 13;
+    public static final byte MSG_CD_PAUSE = 14;
+    public static final byte MSG_CEILING_SCREEN = 30;
+    public static final byte MSG_CENTRAL_INFO = 2;
+    public static final byte MSG_CHARGE_PLAN = 23;
+    public static final byte MSG_CHARGING_SETTING = 28;
+    public static final byte MSG_COMPASS_INFO = 21;
+    public static final byte MSG_DRIVE_SCORE_INFO = 25;
+    public static final byte MSG_DRIVING_MODE_INFO = 26;
+    public static final byte MSG_ECU_INFO = 17;
+    public static final byte MSG_EXIT_CAR_INFO = 29;
+    public static final byte MSG_ODO_INFO = 18;
+    public static final byte MSG_ONSTAR_ENTER = 19;
+    public static final byte MSG_ONSTAR_EXIT = 20;
+    public static final byte MSG_PM25_INFO = 32;
+    public static final byte MSG_RADIO_ENTER = 9;
+    public static final byte MSG_RADIO_EXIT = 10;
+    public static final byte MSG_RADIO_PAUSE = 11;
+    public static final byte MSG_SMALL_SCREEN_INFO = 27;
+    public static final byte MSG_SPEED_INFO = 6;
+    public static final byte MSG_SYNC_ENTER = 15;
+    public static final byte MSG_SYNC_EXIT = 16;
+    public static final byte MSG_TMPS_INFO = 3;
+    public static final byte MSG_TRIP_INFO = 5;
+    public static final byte MSG_VERSION_CAN_PROVIDER = 112;
+    public static final byte MSG_VERSION_INFO = 1;
+
+    public interface FunstionMenus {
+        public static final String MENU_360_CAMERA = "feature_360_camera";
+        public static final String MENU_AC_SETTINGS = "feature_air_control";
+        public static final String MENU_AMP_INFO = "feature_amp_settings";
+        public static final String MENU_APA_SETTING = "feature_apa";
+        public static final String MENU_AVG_OIL_INFI = "feature_back_mintueoilwear_settings";
+        public static final String MENU_BODY_CONTROL = "feature_body_control";
+        public static final String MENU_CARE_SETTING = "feature_care_check";
+        public static final String MENU_CAR_INFO = "feature_carinfo_settings";
+        public static final String MENU_CD_SETTING = "feature_cd_settings";
+        public static final String MENU_CEILING_SCREEN = "feature_ceiling_screen";
+        public static final String MENU_CENTRAL_SETTING = "feature_central_settings";
+        public static final String MENU_CHARGING_INFO = "feature_charging_settings";
+        public static final String MENU_COMPASS_INFO = "feature_compass_info";
+        public static final String MENU_CONFIG = "feature_config";
+        public static final String MENU_CONSUMER_SETTINGS = "feature_consumer_settings";
+        public static final String MENU_DRIVE_SCORE_INFO = "feature_drive_score_info";
+        public static final String MENU_DRIVING_MODE = "feature_driving_mode";
+        public static final String MENU_DVR_SETTING = "feature_dvr_setting";
+        public static final String MENU_ECU_INFO = "feature_ecu_info";
+        public static final String MENU_EV_INFO = "feature_ev_settings";
+        public static final String MENU_EV_MANAGEMENT = "feature_ev_management";
+        public static final String MENU_HEAD_UNIT_INTERFACE = "feature_head_unit_interface";
+        public static final String MENU_KEY_SETTINGS = "feature_key_setting";
+        public static final String MENU_MAINTANCE_INFO = "feature_maintain_settings";
+        public static final String MENU_MIN_OIL_INFI = "feature_front_mintueoilwear_settings";
+        public static final String MENU_OFFROAD_SETTINGS = "feature_offroad_settings";
+        public static final String MENU_OIL_MILEAGE = "feature_operation_info";
+        public static final String MENU_ONSTAR_INFO = "feature_onstar_info";
+        public static final String MENU_SMALL_SCREEN = "feature_small_screen";
+        public static final String MENU_SMART_SCENE = "feature_smart_scene";
+        public static final String MENU_SOS = "feature_sos";
+        public static final String MENU_SPEED_SETTING = "feature_speed_setting";
+        public static final String MENU_SYNC_SETTING = "feature_sync";
+        public static final String MENU_TIME_SETTING = "feature_cartime_settings";
+        public static final String MENU_TPMS_INFO = "feature_tpms_settings";
+        public static final String MENU_TRIP_INFO = "feature_trip_settings";
+        public static final String MENU_VERSION_INFO = "feature_version_settings";
+        public static final String MENU_WARNNING_SETTINGS = "feature_warning_settings";
+    }
+}
