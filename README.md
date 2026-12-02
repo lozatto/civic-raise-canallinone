@@ -2,6 +2,8 @@
 
 **Ajustes para o APK de CAN bus (`CanAllInOne`) das centrais multimídia NWD (Nowada).**
 
+🇧🇷 Português · 🇬🇧 [English](./README.en.md)
+
 Ajustes em Java no serviço CAN (`CanAllInOne.apk`, pacote `com.nwd.can.setting`) das centrais multimídia Android **NWD (Nowada)**, para corrigir e estender a integração entre a central, a caixinha CAN e o painel original do carro (por exemplo o **i-MID** da Honda).
 
 O projeto **não é específico de uma caixinha ou de um carro**. O APK da NWD traz dezenas de perfis de veículo e de protocolos de caixinha (Raise, Hiworld, Xinbas, Oudi e outros), e a ideia é manter aqui os ajustes por perfil, cada um isolado e documentado. Hoje só existe um perfil ajustado:
