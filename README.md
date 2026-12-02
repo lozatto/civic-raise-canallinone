@@ -1,12 +1,33 @@
-# Honda Civic 2012–2015 (`RAISE_2E`) — NWD `CanAllInOne` Patch
+# NWD CanAllInOne — ajustes para o APK de CAN bus das centrais NWD (Nowada)
 
-Modificações em Java no serviço CAN (`CanAllInOne.apk`) para centrais multimídia Android **NWD** com interface **Raise (`RAISE_2E`, 38400 bps)** em **Honda Civic 2012–2015 High (`carversion_honda_civic_2012_14_h`)**, com foco na integração com o computador de bordo **i-MID**.
+Ajustes em Java no serviço CAN (`CanAllInOne.apk`, pacote `com.nwd.can.setting`) das centrais multimídia Android **NWD (Nowada)**, para corrigir e estender a integração entre a central, a caixinha CAN e o painel original do carro (por exemplo o **i-MID** da Honda).
+
+O projeto **não é específico de uma caixinha ou de um carro**. O APK da NWD traz dezenas de perfis de veículo e de protocolos de caixinha (Raise, Hiworld, Xinbas, Oudi e outros), e a ideia é manter aqui os ajustes por perfil, cada um isolado e documentado. Hoje só existe um perfil ajustado:
+
+| Perfil | Caixinha / protocolo | Classe patchada | Estado |
+|---|---|---|---|
+| Honda Civic 2012–2015 High (`carversion_honda_civic_2012_14_h`) | Raise `RAISE_2E`, 38400 bps | `honda.raise.CanManager` | Ativo (K4811 + RZ-HD06). Flags e correções recentes de metadados ainda sem teste em campo |
+
+Novos perfis entram da mesma forma: classes novas ao lado das existentes, sem alterar outros perfis do APK.
 
 > **Nota para IAs (Gemini, Claude, Codex, etc.):** leia [`AGENTS.md`](./AGENTS.md) (ou [`CLAUDE.md`](./CLAUDE.md)) antes de alterar qualquer código. Todo o fluxo de patch é **100% em Java** — nunca edite arquivos `.smali` manualmente.
 
 ---
 
-## O que este projeto resolve
+## Escopo e regras do projeto
+
+- **Só os ajustes entram aqui:** os arquivos Java alterados, os stubs para compilar isoladamente e a documentação. O APK original, o APK gerado, o `work_apk/` e as chaves de assinatura não são versionados.
+- **Um perfil por vez:** uma mudança em um perfil (por exemplo `honda/raise`) não deve alterar o protocolo de outros perfis nem o comportamento comum do APK, a não ser que isso seja explícito e testado.
+- **Recursos experimentais ficam atrás de flag** (arquivo vazio em `Download/`) e vêm desligados, até serem validados no carro.
+- **Evidência antes de afirmar:** o que foi confirmado em campo ou no código fica separado do que é hipótese. Os testes offline (relógio simulado e UART gravadora) não substituem o teste na central.
+
+---
+
+## Perfil atual: Honda Civic 2012–2015 High (`RAISE_2E`)
+
+Foco na integração com o computador de bordo **i-MID**.
+
+### O que este perfil resolve
 
 As centrais NWD originais exibiam apenas mídia nativa (pendrive/rádio nativo) na tela **i-MID** do Civic e possuíam falhas de protocolo/estado ao usar apps modernos:
 
@@ -14,7 +35,8 @@ As centrais NWD originais exibiam apenas mídia nativa (pendrive/rádio nativo) 
    - Captura metadados em tempo real via `MediaSessionManager` ([`MediaSessionWatcher.java`](./rea_source/sources/com/nwd/can/service/impl/manager/nwd/MediaSessionWatcher.java)).
    - Envia tags ID3 (`0xCB`, UTF-16LE limitado a 30 bytes para preservar o terminador `00 00`) na sequência nativa esperada pelo i-MID (`Título → Álbum → Artista → "   "`), sem loop de redesenho de 8s que fazia o texto piscar ou falhar.
    - Atualiza sempre que **título, álbum ou artista** mudam (corrige vídeos do YouTube onde canal e título chegam em eventos separados).
-   - Ignora sessões pausadas/em segundo plano para não roubar a tela de Rádio, AUX, CD ou Bluetooth.
+   - Ignora sessões pausadas. Bluetooth Music e chamadas nunca são sobrescritos. Um metadado em segundo plano ainda pode assumir a tela de Rádio/AUX/CD; para impedir isso há a flag opcional `can_media_nohijack.on` (desligada por padrão).
+   - Mantém artista e álbum quando a mesma faixa chega com campos vazios, e ignora sobrescritas atrasadas do player NWD/AVRCP no `MediaInfo` da sessão (desligável com `can_mediafix.off`).
 2. **Rádio sem zerar estação**
    - Deduplicação em `onCanSourceChange(4)` e bloqueio de pacotes `0xC3` ociosos de Bluetooth quando não há chamada ativa (`mLastSource != -125`), evitando que a estação exibida na i-MID zere ao acordar a central ou reconectar o celular.
 3. **BT Music (`0B 30`), AUX e CD/DVD na i-MID**
@@ -26,9 +48,24 @@ As centrais NWD originais exibiam apenas mídia nativa (pendrive/rádio nativo) 
    - Guards contra `null`, cópia segura de listeners (`ArrayList`) e `try/catch` em callbacks UART, RX, `BroadcastReceiver`s e `MediaSession`.
    - [`CanMonitorLogger.java`](./rea_source/sources/com/nwd/can/service/impl/manager/nwd/CanMonitorLogger.java) grava logs diagnósticos enxutos em `Download/can_monitor.log` na multimídia.
 
+### Flags (arquivos vazios em `Download/` da central)
+
+| Arquivo | Efeito | Padrão |
+|---|---|---|
+| `can_btname.on` | **Experimental.** Em Bluetooth Music, envia um único `0xCB` tipo 1 (ASCII) com o nome do celular 400 ms depois de `C0 0B 30`. A hipótese de que isso mostre o nome no i-MID **não foi validada no carro**, e o `AGENTS.md` registra que `0xC3`/`0xCB` na fonte 21 já travou a caixinha. | Desligado |
+| `can_btname.off` | Força desligado (vence `can_btname.on`). | — |
+| `can_mediafix.off` | Desliga as correções de metadados (manter campos, snapshot, chave de dedup normalizada). | Correções ligadas |
+| `can_media_nohijack.on` | Impede que metadados em segundo plano tomem a tela de Rádio/AUX/CD. | Desligado |
+
+### Diagnóstico em campo
+
+`Download/can_monitor.log` recebe as tags `SRC`, `TX_SRC`, `TX_ID3`, `TX_BT`, `TX_MEDIA`, `TX_BTNAME` e `MEDIA_RX` / `MEDIA_FILTER` / `MEDIA_STATE` / `MEDIA_QUEUE` / `MEDIA_TX` / `MEDIA_RESET`. Os `MEDIA_*` usam um ID sequencial e registram só tamanho e hash curto do texto, para ligar um metadado recebido aos frames efetivamente transmitidos.
+
 ---
 
 ## Estrutura do repositório
+
+Perfil `honda/raise` (os demais perfis do APK não são alterados):
 
 - `rea_source/sources/com/nwd/can/service/impl/carcase/honda/raise/`
   - `CanManager.java` — Gerenciador principal do perfil `carversion_honda_civic_2012_14_h` (`classes.dex`).
