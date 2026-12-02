@@ -1,109 +1,109 @@
 # nwd-canallinone
 
-**Ajustes para o APK de CAN bus (`CanAllInOne`) das centrais multimídia NWD (Nowada).**
+**Adjustments for the CAN bus APK (`CanAllInOne`) of NWD (Nowada) Android head units.**
 
-🇧🇷 Português · 🇬🇧 [English](./README.en.md)
+🇬🇧 English · 🇧🇷 [Português](./README.md)
 
-Ajustes em Java no serviço CAN (`CanAllInOne.apk`, pacote `com.nwd.can.setting`) das centrais multimídia Android **NWD (Nowada)**, para corrigir e estender a integração entre a central, a caixinha CAN e o painel original do carro (por exemplo o **i-MID** da Honda).
+Java changes to the CAN service (`CanAllInOne.apk`, package `com.nwd.can.setting`) of **NWD (Nowada)** Android head units, to fix and extend the integration between the head unit, the CAN box and the car's original display (for example the Honda **i-MID**).
 
-O projeto **não é específico de uma caixinha ou de um carro**. O APK da NWD traz dezenas de perfis de veículo e de protocolos de caixinha (Raise, Hiworld, Xinbas, Oudi e outros), e a ideia é manter aqui os ajustes por perfil, cada um isolado e documentado. Hoje só existe um perfil ajustado:
+This project is **not tied to one CAN box or one car**. The NWD APK ships dozens of vehicle profiles and CAN box protocols (Raise, Hiworld, Xinbas, Oudi and others). The goal is to keep the adjustments here per profile, each one isolated and documented. Only one profile has been adjusted so far:
 
-| Perfil | Caixinha / protocolo | Classe patchada | Estado |
+| Profile | CAN box / protocol | Patched class | Status |
 |---|---|---|---|
-| Honda Civic 2012–2015 High (`carversion_honda_civic_2012_14_h`) | Raise `RAISE_2E`, 38400 bps | `honda.raise.CanManager` | Ativo (K4811 + RZ-HD06). Flags e correções recentes de metadados ainda sem teste em campo |
+| Honda Civic 2012–2015 High (`carversion_honda_civic_2012_14_h`) | Raise `RAISE_2E`, 38400 bps | `honda.raise.CanManager` | Active (K4811 + RZ-HD06). Recent flags and metadata fixes are not yet tested in the car |
 
-Novos perfis entram da mesma forma: classes novas ao lado das existentes, sem alterar outros perfis do APK.
+New profiles are added the same way: new classes next to the existing ones, without changing other profiles of the APK.
 
-> **Nota para IAs (Gemini, Claude, Codex, etc.):** leia [`AGENTS.md`](./AGENTS.md) (ou [`CLAUDE.md`](./CLAUDE.md)) antes de alterar qualquer código. Todo o fluxo de patch é **100% em Java** — nunca edite arquivos `.smali` manualmente.
-
----
-
-## Escopo e regras do projeto
-
-- **Só os ajustes entram aqui:** os arquivos Java alterados, os stubs para compilar isoladamente e a documentação. O APK original, o APK gerado, o `work_apk/` e as chaves de assinatura não são versionados.
-- **Um perfil por vez:** uma mudança em um perfil (por exemplo `honda/raise`) não deve alterar o protocolo de outros perfis nem o comportamento comum do APK, a não ser que isso seja explícito e testado.
-- **Recursos experimentais ficam atrás de flag** (arquivo vazio em `Download/`) e vêm desligados, até serem validados no carro.
-- **Evidência antes de afirmar:** o que foi confirmado em campo ou no código fica separado do que é hipótese. Os testes offline (relógio simulado e UART gravadora) não substituem o teste na central.
+> **Note for AIs (Gemini, Claude, Codex, etc.):** read [`AGENTS.md`](./AGENTS.md) (or [`CLAUDE.md`](./CLAUDE.md)) before changing any code. The whole patch flow is **100% Java**. Never edit `.smali` files by hand. Those two files are written in Portuguese.
 
 ---
 
-## Perfil atual: Honda Civic 2012–2015 High (`RAISE_2E`)
+## Scope and project rules
 
-Foco na integração com o computador de bordo **i-MID**.
+- **Only the adjustments live here:** the changed Java files, the stubs used to compile them in isolation, and the documentation. The original APK, the generated APK, `work_apk/` and the signing keys are not versioned.
+- **One profile at a time:** a change to one profile (for example `honda/raise`) must not alter the protocol of other profiles or the shared behavior of the APK, unless that is explicit and tested.
+- **Experimental features sit behind a flag** (an empty file in `Download/`) and ship disabled until they are validated in the car.
+- **Evidence before claims:** what was confirmed in the field or in the code is kept apart from what is a hypothesis. Offline tests (simulated clock and a recording UART) do not replace testing on the head unit.
 
-### O que este perfil resolve
+---
 
-As centrais NWD originais exibiam apenas mídia nativa (pendrive/rádio nativo) na tela **i-MID** do Civic e possuíam falhas de protocolo/estado ao usar apps modernos:
+## Current profile: Honda Civic 2012–2015 High (`RAISE_2E`)
 
-1. **Spotify, YouTube, YouTube Music e players Android via `MediaSession`**
-   - Captura metadados em tempo real via `MediaSessionManager` ([`MediaSessionWatcher.java`](./rea_source/sources/com/nwd/can/service/impl/manager/nwd/MediaSessionWatcher.java)).
-   - Envia tags ID3 (`0xCB`, UTF-16LE limitado a 30 bytes para preservar o terminador `00 00`) na sequência nativa esperada pelo i-MID (`Título → Álbum → Artista → "   "`), sem loop de redesenho de 8s que fazia o texto piscar ou falhar.
-   - Atualiza sempre que **título, álbum ou artista** mudam (corrige vídeos do YouTube onde canal e título chegam em eventos separados).
-   - Ignora sessões pausadas. Bluetooth Music e chamadas nunca são sobrescritos. Um metadado em segundo plano ainda pode assumir a tela de Rádio/AUX/CD; para impedir isso há a flag opcional `can_media_nohijack.on` (desligada por padrão).
-   - Mantém artista e álbum quando a mesma faixa chega com campos vazios, e ignora sobrescritas atrasadas do player NWD/AVRCP no `MediaInfo` da sessão (desligável com `can_mediafix.off`).
-2. **Rádio sem zerar estação**
-   - Deduplicação em `onCanSourceChange(4)` e bloqueio de pacotes `0xC3` ociosos de Bluetooth quando não há chamada ativa (`mLastSource != -125`), evitando que a estação exibida na i-MID zere ao acordar a central ou reconectar o celular.
-3. **BT Music (`0B 30`), AUX e CD/DVD na i-MID**
-   - **BT Music (`21`)**: restaurado para o modo nativo `(11, 48)` (`0B 30`) sem enviar `0xC3`/`0xCB` (que travavam a caixinha Raise), e protegido contra sobrescrita pelo `MediaSessionWatcher`.
-   - **AUX (`9`, `31`) e CD/DVD (`5`)**: mapeados em [`CanSourceManager.java`](./rea_source/sources/com/nwd/can/service/impl/manager/nwd/CanSourceManager.java) e roteados em [`CanManager.java`](./rea_source/sources/com/nwd/can/service/impl/carcase/honda/raise/CanManager.java) para `(7, 48)` (AUX) e `(2, 16)` (CD/DVD).
-4. **Relógio (`0xC6 0x50`) sem quadro inválido de data**
-   - Removido o envio de `0xC6 0x51` (que no protocolo Raise do Civic é comando de vidro remoto, não data). O Civic 2012–2015 High atualiza relógio via `0xC6 0x50`.
-5. **Blindagem de exceções e log em campo (`can_monitor.log`)**
-   - Guards contra `null`, cópia segura de listeners (`ArrayList`) e `try/catch` em callbacks UART, RX, `BroadcastReceiver`s e `MediaSession`.
-   - [`CanMonitorLogger.java`](./rea_source/sources/com/nwd/can/service/impl/manager/nwd/CanMonitorLogger.java) grava logs diagnósticos enxutos em `Download/can_monitor.log` na multimídia.
+Focused on the integration with the on-board display, the **i-MID**.
 
-### Flags (arquivos vazios em `Download/` da central)
+### What this profile fixes
 
-| Arquivo | Efeito | Padrão |
+The stock NWD head units only showed native media (USB/native radio) on the Civic **i-MID** and had protocol/state bugs with modern apps:
+
+1. **Spotify, YouTube, YouTube Music and other Android players via `MediaSession`**
+   - Captures metadata in real time through `MediaSessionManager` ([`MediaSessionWatcher.java`](./rea_source/sources/com/nwd/can/service/impl/manager/nwd/MediaSessionWatcher.java)).
+   - Sends ID3 tags (`0xCB`, UTF-16LE capped at 30 bytes to keep the `00 00` terminator) in the sequence the i-MID expects (`Title → Album → Artist → "   "`), without the 8 s redraw loop that made the text flicker or fail.
+   - Updates whenever the **title, album or artist** changes (fixes YouTube videos where channel and title arrive in separate events).
+   - Ignores paused sessions. Bluetooth Music and calls are never overwritten. A background metadata update can still take over the Radio/AUX/CD screen; the optional flag `can_media_nohijack.on` prevents that (off by default).
+   - Keeps artist and album when the same track arrives with empty fields, and ignores late overwrites of the session's `MediaInfo` by the NWD player/AVRCP (can be turned off with `can_mediafix.off`).
+2. **Radio without resetting the station**
+   - Deduplication in `onCanSourceChange(4)` and blocking of idle Bluetooth `0xC3` packets when there is no active call (`mLastSource != -125`), so the station shown on the i-MID is not reset when the head unit wakes up or the phone reconnects.
+3. **BT Music (`0B 30`), AUX and CD/DVD on the i-MID**
+   - **BT Music (`21`)**: restored to the native mode `(11, 48)` (`0B 30`) without sending `0xC3`/`0xCB` (which froze the Raise box), and protected from being overwritten by `MediaSessionWatcher`.
+   - **AUX (`9`, `31`) and CD/DVD (`5`)**: mapped in [`CanSourceManager.java`](./rea_source/sources/com/nwd/can/service/impl/manager/nwd/CanSourceManager.java) and routed in [`CanManager.java`](./rea_source/sources/com/nwd/can/service/impl/carcase/honda/raise/CanManager.java) to `(7, 48)` (AUX) and `(2, 16)` (CD/DVD).
+4. **Clock (`0xC6 0x50`) without an invalid date frame**
+   - Removed the `0xC6 0x51` frame (in the Civic Raise protocol it is a remote-window command, not a date). The Civic 2012–2015 High sets the clock through `0xC6 0x50`.
+5. **Exception hardening and field log (`can_monitor.log`)**
+   - Null guards, safe copies of listener lists (`ArrayList`) and `try/catch` in UART, RX, `BroadcastReceiver` and `MediaSession` callbacks.
+   - [`CanMonitorLogger.java`](./rea_source/sources/com/nwd/can/service/impl/manager/nwd/CanMonitorLogger.java) writes lean diagnostic logs to `Download/can_monitor.log` on the head unit.
+
+### Flags (empty files in the head unit's `Download/`)
+
+| File | Effect | Default |
 |---|---|---|
-| `can_btname.on` | **Experimental.** Em Bluetooth Music, envia um único `0xCB` tipo 1 (ASCII) com o nome do celular 400 ms depois de `C0 0B 30`. A hipótese de que isso mostre o nome no i-MID **não foi validada no carro**, e o `AGENTS.md` registra que `0xC3`/`0xCB` na fonte 21 já travou a caixinha. | Desligado |
-| `can_btname.off` | Força desligado (vence `can_btname.on`). | — |
-| `can_mediafix.off` | Desliga as correções de metadados (manter campos, snapshot, chave de dedup normalizada). | Correções ligadas |
-| `can_media_nohijack.on` | Impede que metadados em segundo plano tomem a tela de Rádio/AUX/CD. | Desligado |
+| `can_btname.on` | **Experimental.** In Bluetooth Music, sends a single `0xCB` type 1 frame (ASCII) with the phone name 400 ms after `C0 0B 30`. The hypothesis that this shows the name on the i-MID is **not validated in the car**, and `AGENTS.md` records that `0xC3`/`0xCB` on source 21 has frozen the box before. | Off |
+| `can_btname.off` | Forces it off (wins over `can_btname.on`). | — |
+| `can_mediafix.off` | Turns the metadata fixes off (keep fields, snapshot, normalized dedup key). | Fixes on |
+| `can_media_nohijack.on` | Stops background metadata from taking over the Radio/AUX/CD screen. | Off |
 
-### Diagnóstico em campo
+### Field diagnostics
 
-`Download/can_monitor.log` recebe as tags `SRC`, `TX_SRC`, `TX_ID3`, `TX_BT`, `TX_MEDIA`, `TX_BTNAME` e `MEDIA_RX` / `MEDIA_FILTER` / `MEDIA_STATE` / `MEDIA_QUEUE` / `MEDIA_TX` / `MEDIA_RESET`. Os `MEDIA_*` usam um ID sequencial e registram só tamanho e hash curto do texto, para ligar um metadado recebido aos frames efetivamente transmitidos.
+`Download/can_monitor.log` receives the tags `SRC`, `TX_SRC`, `TX_ID3`, `TX_BT`, `TX_MEDIA`, `TX_BTNAME` and `MEDIA_RX` / `MEDIA_FILTER` / `MEDIA_STATE` / `MEDIA_QUEUE` / `MEDIA_TX` / `MEDIA_RESET`. The `MEDIA_*` tags carry a sequential id and log only the length and a short hash of the text, so a received metadata update can be matched to the frames actually transmitted.
 
 ---
 
-## Estrutura do repositório
+## Repository layout
 
-Perfil `honda/raise` (os demais perfis do APK não são alterados):
+Profile `honda/raise` (other profiles of the APK are not changed):
 
 - `rea_source/sources/com/nwd/can/service/impl/carcase/honda/raise/`
-  - `CanManager.java` — Gerenciador principal do perfil `carversion_honda_civic_2012_14_h` (`classes.dex`).
-  - `CanProtocalUtil.java` — Serialização/parse de frames `2E` Raise (`0xC0`, `0xC2`, `0xC3`, `0xC6`, `0xCB`, etc.).
+  - `CanManager.java`: main manager of the `carversion_honda_civic_2012_14_h` profile (`classes.dex`).
+  - `CanProtocalUtil.java`: serialization/parsing of Raise `2E` frames (`0xC0`, `0xC2`, `0xC3`, `0xC6`, `0xCB`, etc.).
 - `rea_source/sources/com/nwd/can/service/impl/manager/nwd/`
-  - `CanSourceManager.java` — Gerenciamento de fontes Android, intents NWD e Bluetooth (`classes2.dex`).
-  - `MediaSessionWatcher.java` — Observador de `MediaSession` e progresso de reprodução (`classes2.dex`).
-  - `CanMonitorLogger.java` — Logger para `Download/can_monitor.log` (`classes2.dex`).
-- `stubs/` — Stubs mínimos para compilar isoladamente os arquivos alterados sem depender de todo o código descompilado pelo JADX.
-- `AGENTS.md` / `CLAUDE.md` — Guia técnico de trabalho para agentes de IA.
+  - `CanSourceManager.java`: Android source management, NWD intents and Bluetooth (`classes2.dex`).
+  - `MediaSessionWatcher.java`: `MediaSession` observer and playback progress (`classes2.dex`).
+  - `CanMonitorLogger.java`: logger for `Download/can_monitor.log` (`classes2.dex`).
+- `stubs/`: minimal stubs to compile the changed files in isolation, without the whole JADX-decompiled code.
+- `AGENTS.md` / `CLAUDE.md`: technical working guide for AI agents (in Portuguese).
 
-> **Pastas locais fora do Git (`.gitignore`):** `APK_ORIGINAL/`, `APK_PATCHED/`, `work_apk/`, `tools/` (`apktool`, `jadx`) e chaves `*.pk8`/`*.pem` não são versionadas para manter o repositório leve e seguro.
+> **Local folders kept out of Git (`.gitignore`):** `APK_ORIGINAL/`, `APK_PATCHED/`, `work_apk/`, `tools/` (`apktool`, `jadx`) and the `*.pk8`/`*.pem` keys are not versioned, to keep the repository small and safe.
 
 ---
 
-## Como compilar e gerar o APK localmente
+## Building the APK locally
 
-Pré-requisitos no ambiente local (não incluídos no Git):
+Prerequisites on your machine (not included in Git):
 - JDK 8+ (`javac`)
-- Android SDK Build-Tools (`d8`, `zipalign`, `apksigner`) e `android.jar`
+- Android SDK Build-Tools (`d8`, `zipalign`, `apksigner`) and `android.jar`
 - `tools/apktool_3.0.3.jar`
-- `work_apk/` descompilado a partir de `APK_ORIGINAL/CanAllInOne.apk`
-- Chaves de assinatura (`tools/platform.pk8` e `tools/platform.x509.pem`)
+- `work_apk/` decoded from `APK_ORIGINAL/CanAllInOne.apk`
+- Signing keys (`tools/platform.pk8` and `tools/platform.x509.pem`)
 
-Fluxo resumido:
-1. Compilar os 5 arquivos Java com `javac -J-Xss8m -source 1.8 -target 1.8 -sourcepath "stubs;rea_source\sources"`.
-2. Converter os `.class` filtrados para DEX com `d8 --min-api 21` e converter para `.smali` via `apktool d` em pasta temporária.
-3. Copiar os `.smali` gerados para `work_apk/smali/.../honda/raise/` e `work_apk/smali_classes2/.../manager/nwd/`.
-4. Reempacotar com `apktool b work_apk`, alinhar com `zipalign -f -p 4` e assinar/verificar com `apksigner`.
+Short flow:
+1. Compile the 5 Java files with `javac -J-Xss8m -source 1.8 -target 1.8 -sourcepath "stubs;rea_source\sources"`.
+2. Convert the filtered `.class` files to DEX with `d8 --min-api 21`, then to `.smali` with `apktool d` in a temporary folder.
+3. Copy the generated `.smali` files to `work_apk/smali/.../honda/raise/` and `work_apk/smali_classes2/.../manager/nwd/`.
+4. Repack with `apktool b work_apk`, align with `zipalign -f -p 4`, then sign and verify with `apksigner`.
 
-O passo a passo completo em PowerShell está documentado em [`AGENTS.md`](./AGENTS.md).
+The full PowerShell walkthrough is in [`AGENTS.md`](./AGENTS.md). On Linux, use `:` instead of `;` in `-sourcepath`/`-classpath`.
 
 ---
 
-## Licença
+## License
 
-Este projeto é distribuído sob a licença **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)** — consulte o arquivo [`LICENSE`](./LICENSE).
+This project is distributed under the **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)**. See [`LICENSE`](./LICENSE).
