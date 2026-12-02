@@ -1,0 +1,87 @@
+---
+source_file: "stubs/com/nwd/can/sdk/data/define/CanProducer.java"
+type: "code"
+community: "Community 7"
+location: "L16"
+tags:
+  - graphify/code
+  - graphify/EXTRACTED
+  - community/Community_7
+---
+
+# ProtocalProducer
+
+## Connections
+- [[dot-CanProducer()]] - `references` [EXTRACTED]
+- [[dot-ProtocalProducer()_1]] - `method` [EXTRACTED]
+- [[dot-getCanProviderKey()_4]] - `method` [EXTRACTED]
+- [[dot-getCanUartBitrate()_1]] - `method` [EXTRACTED]
+- [[dot-getInstance()_5]] - `references` [EXTRACTED]
+- [[dot-getProtocalProducer()]] - `references` [EXTRACTED]
+- [[ANSHENG_2E_1]] - `case_of` [EXTRACTED]
+- [[BAGOO_2E_1]] - `case_of` [EXTRACTED]
+- [[BAGOO_360_2E_1]] - `case_of` [EXTRACTED]
+- [[BASHIDA_2E_1]] - `case_of` [EXTRACTED]
+- [[BINARY_2E_1]] - `case_of` [EXTRACTED]
+- [[CHESHIJIE_2E_1]] - `case_of` [EXTRACTED]
+- [[CHEZHIHUI_2E_1]] - `case_of` [EXTRACTED]
+- [[CUSTOM_PND_1]] - `case_of` [EXTRACTED]
+- [[CYTONG_2E_1]] - `case_of` [EXTRACTED]
+- [[CYTONG_ACCORD_1]] - `case_of` [EXTRACTED]
+- [[CYTONG_FORD_1]] - `case_of` [EXTRACTED]
+- [[CanProducer]] - `contains` [EXTRACTED]
+- [[DAOJUN_2E_1]] - `case_of` [EXTRACTED]
+- [[FEIYIN_KNOB_1]] - `case_of` [EXTRACTED]
+- [[HAIHANG_2E_1]] - `case_of` [EXTRACTED]
+- [[HAIHANG_ROEWE_1]] - `case_of` [EXTRACTED]
+- [[HENGRUIXING_2E_1]] - `case_of` [EXTRACTED]
+- [[HIWORLD_5AA5_1]] - `case_of` [EXTRACTED]
+- [[HIWORLD_AA55_1]] - `case_of` [EXTRACTED]
+- [[HIWORLD_ALL_5AA5_1]] - `case_of` [EXTRACTED]
+- [[HIWORLD_HIPPO_1]] - `case_of` [EXTRACTED]
+- [[HIWORLD_LEXUS_1]] - `case_of` [EXTRACTED]
+- [[HONGSHENG_2E_1]] - `case_of` [EXTRACTED]
+- [[HUACHENYU_2E_1]] - `case_of` [EXTRACTED]
+- [[JIEYOU_1]] - `case_of` [EXTRACTED]
+- [[KAILU_2E_1]] - `case_of` [EXTRACTED]
+- [[KEYICHUANG_2E_1]] - `case_of` [EXTRACTED]
+- [[LUZHEN_2E_1]] - `case_of` [EXTRACTED]
+- [[LUZHEN_AUDI_1]] - `case_of` [EXTRACTED]
+- [[LUZHEN_FD_1]] - `case_of` [EXTRACTED]
+- [[MEITU_2E_1]] - `case_of` [EXTRACTED]
+- [[MINGDAO_2E_1]] - `case_of` [EXTRACTED]
+- [[MIXUN_2E_1]] - `case_of` [EXTRACTED]
+- [[NWD_4COM_1]] - `case_of` [EXTRACTED]
+- [[NWD_4COM_4CAR_M20_1]] - `case_of` [EXTRACTED]
+- [[NWD_4MCU_1]] - `case_of` [EXTRACTED]
+- [[OUDI_2E_1]] - `case_of` [EXTRACTED]
+- [[RAISEWEI_2E_1]] - `case_of` [EXTRACTED]
+- [[RAISE_2CHECKSUM_1]] - `case_of` [EXTRACTED]
+- [[RAISE_2E_1]] - `case_of` [EXTRACTED]
+- [[RAISE_CORY_1]] - `case_of` [EXTRACTED]
+- [[RAISE_FD_1]] - `case_of` [EXTRACTED]
+- [[RAISE_HIPPO_1]] - `case_of` [EXTRACTED]
+- [[SHANPU_2E_1]] - `case_of` [EXTRACTED]
+- [[SHIMENG_2E_1]] - `case_of` [EXTRACTED]
+- [[SIMPLE_2CHECKSUM_1]] - `case_of` [EXTRACTED]
+- [[SIMPLE_2E_1]] - `case_of` [EXTRACTED]
+- [[SIMPLE_ACCORD_1]] - `case_of` [EXTRACTED]
+- [[SIMPLE_AUDI_1]] - `case_of` [EXTRACTED]
+- [[SIMPLE_FD_1]] - `case_of` [EXTRACTED]
+- [[TANGDU_2E_1]] - `case_of` [EXTRACTED]
+- [[TIANCHENG_AA_1]] - `case_of` [EXTRACTED]
+- [[TIANYI_1]] - `case_of` [EXTRACTED]
+- [[UNION_2E_1]] - `case_of` [EXTRACTED]
+- [[WANGYONG_5AA5_1]] - `case_of` [EXTRACTED]
+- [[WEMAER_2E_1]] - `case_of` [EXTRACTED]
+- [[XINBUS_2E_1]] - `case_of` [EXTRACTED]
+- [[XINBUS_MAZADA_1]] - `case_of` [EXTRACTED]
+- [[XINCHI_2E_1]] - `case_of` [EXTRACTED]
+- [[XINSHIY_5AA5_1]] - `case_of` [EXTRACTED]
+- [[XIN_FEIYANG_2E_1]] - `case_of` [EXTRACTED]
+- [[XIN_FEIYANG_AA55_1]] - `case_of` [EXTRACTED]
+- [[XUXIN_RADAR_2E_1]] - `case_of` [EXTRACTED]
+- [[YC_5AA5_1]] - `case_of` [EXTRACTED]
+- [[ZHIQIXIN_AA55_1]] - `case_of` [EXTRACTED]
+
+#graphify/code #graphify/EXTRACTED #community/Community_7

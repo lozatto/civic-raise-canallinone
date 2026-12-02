@@ -1,0 +1,36 @@
+---
+source_file: "rea_source/sources/com/nwd/can/sdk/outer/protocal/RemoteProtocal.java"
+type: "code"
+community: "Community 22"
+location: "L46"
+tags:
+  - graphify/code
+  - graphify/EXTRACTED
+  - community/Community_22
+---
+
+# .generateNullProtocal()
+
+## Connections
+- [[dot-packAirCondition()]] - `calls` [EXTRACTED]
+- [[dot-packAirSetting()]] - `calls` [EXTRACTED]
+- [[dot-packAmpGain()]] - `calls` [EXTRACTED]
+- [[dot-packAmpGainResult()]] - `calls` [EXTRACTED]
+- [[dot-packAmpVol()]] - `calls` [EXTRACTED]
+- [[dot-packAudioChanelData()]] - `calls` [EXTRACTED]
+- [[dot-packCameraState()]] - `calls` [EXTRACTED]
+- [[dot-packCameraTouch()]] - `calls` [EXTRACTED]
+- [[dot-packCanSetting()]] - `calls` [EXTRACTED]
+- [[dot-packCanSettingInfo()]] - `calls` [EXTRACTED]
+- [[dot-packCarInfo()]] - `calls` [EXTRACTED]
+- [[dot-packDoorInfo()]] - `calls` [EXTRACTED]
+- [[dot-packPanelKey()]] - `calls` [EXTRACTED]
+- [[dot-packRadarInfo()]] - `calls` [EXTRACTED]
+- [[dot-packStatus()]] - `calls` [EXTRACTED]
+- [[dot-packSwcAngle()]] - `calls` [EXTRACTED]
+- [[dot-packSwcKey()]] - `calls` [EXTRACTED]
+- [[dot-packVoiceCommand()]] - `calls` [EXTRACTED]
+- [[dot-packVolume()]] - `calls` [EXTRACTED]
+- [[RemoteProtocal]] - `method` [EXTRACTED]
+
+#graphify/code #graphify/EXTRACTED #community/Community_22

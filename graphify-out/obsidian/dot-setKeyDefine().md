@@ -1,0 +1,17 @@
+---
+source_file: "stubs/com/nwd/can/service/abs/manager/IKeyEventManager.java"
+type: "code"
+community: "Community 55"
+location: "L28"
+tags:
+  - graphify/code
+  - graphify/EXTRACTED
+  - community/Community_55
+---
+
+# .setKeyDefine()
+
+## Connections
+- [[IKeyEventManager]] - `method` [EXTRACTED]
+
+#graphify/code #graphify/EXTRACTED #community/Community_55

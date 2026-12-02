@@ -1,0 +1,19 @@
+---
+source_file: "stubs/com/nwd/can/service/abs/manager/AbsManagerFactory.java"
+type: "code"
+community: "Community 73"
+location: "L18"
+tags:
+  - graphify/code
+  - graphify/EXTRACTED
+  - community/Community_73
+---
+
+# .getVoiceStatusManager()
+
+## Connections
+- [[AbsManagerFactory]] - `method` [EXTRACTED]
+- [[IVoiceStatusManager]] - `references` [EXTRACTED]
+- [[android.content.Context]] - `references` [EXTRACTED]
+
+#graphify/code #graphify/EXTRACTED #community/Community_73
