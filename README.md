@@ -2,7 +2,7 @@
 
 **Adjustments for the CAN bus APK (`CanAllInOne`) of NWD (Nowada) Android head units.**
 
-🇬🇧 English · 🇧🇷 [Português](./README.md)
+🇬🇧 English · 🇧🇷 [Português](./README.pt-BR.md)
 
 Java changes to the CAN service (`CanAllInOne.apk`, package `com.nwd.can.setting`) of **NWD (Nowada)** Android head units, to fix and extend the integration between the head unit, the CAN box and the car's original display (for example the Honda **i-MID**).
 
