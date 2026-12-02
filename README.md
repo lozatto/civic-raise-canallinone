@@ -1,4 +1,6 @@
-# NWD CanAllInOne — ajustes para o APK de CAN bus das centrais NWD (Nowada)
+# nwd-canallinone
+
+**Ajustes para o APK de CAN bus (`CanAllInOne`) das centrais multimídia NWD (Nowada).**
 
 Ajustes em Java no serviço CAN (`CanAllInOne.apk`, pacote `com.nwd.can.setting`) das centrais multimídia Android **NWD (Nowada)**, para corrigir e estender a integração entre a central, a caixinha CAN e o painel original do carro (por exemplo o **i-MID** da Honda).
 
