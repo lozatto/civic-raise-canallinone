@@ -44,11 +44,11 @@ jobs:
       BUILD_TOOLS: "36.0.0"
       PLATFORM: android-37.0
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -85,7 +85,7 @@ jobs:
 
       - name: Keep the APK as a workflow artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: CanAllInOne-apk
           path: |

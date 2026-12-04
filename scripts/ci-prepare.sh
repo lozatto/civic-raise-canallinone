@@ -11,7 +11,7 @@
 # The downloaded files are checked against scripts/apktool.sha256 and scripts/stock-apk.sha256 (build aborts on mismatch).
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; cd "$ROOT"
-die() { echo "ci-prepare: $*" >&2; exit 1; }
+die() { echo "ci-prepare: $*" >&2; [ -z "${GITHUB_ACTIONS:-}" ] || echo "::error title=ci-prepare::$*" >&2; exit 1; }
 for v in PLATFORM_PK8_B64 PLATFORM_X509_B64 STOCK_APK_URL; do
   [ -n "${!v:-}" ] || die "secret/env $v is empty. See README (\"GitHub Actions\") for the one-time setup."
 done

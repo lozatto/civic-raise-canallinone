@@ -7,6 +7,8 @@
 #   Releases are marked PRE-RELEASE unless --stable is given (nothing here is validated in the car by default).
 # Needs: gh auth login (once), a clean working tree, and the build prerequisites of scripts/build.sh.
 set -euo pipefail
+# In GitHub Actions, show WHICH command failed as an error annotation (the log lines alone end as "exit code 1").
+if [ -n "${GITHUB_ACTIONS:-}" ]; then trap 'echo "::error title=$(basename "$0") failed::line $LINENO: $BASH_COMMAND" >&2' ERR; fi
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; cd "$ROOT"
 NOTE=""; PRE="--prerelease"
 for a in "$@"; do case "$a" in --stable) PRE="" ;; *) NOTE="$a" ;; esac; done

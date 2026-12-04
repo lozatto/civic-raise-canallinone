@@ -8,6 +8,8 @@
 # Usage: scripts/build.sh [output-name.apk]        (default: dist/CanAllInOne-patched.apk)
 # Env:   WORK_APK (default work_apk), ANDROID_SDK (default ~/Android/Sdk), BUILD_TOOLS (default 36.0.0), PLATFORM (default android-37.0)
 set -euo pipefail
+# In GitHub Actions, show WHICH command failed as an error annotation (the log lines alone end as "exit code 1").
+if [ -n "${GITHUB_ACTIONS:-}" ]; then trap 'echo "::error title=$(basename "$0") failed::line $LINENO: $BASH_COMMAND" >&2' ERR; fi
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; cd "$ROOT"
 SDK="${ANDROID_SDK:-$HOME/Android/Sdk}"; BT="$SDK/build-tools/${BUILD_TOOLS:-36.0.0}"
 ANDROID_JAR="$SDK/platforms/${PLATFORM:-android-37.0}/android.jar"
