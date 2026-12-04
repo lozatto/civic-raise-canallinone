@@ -109,7 +109,7 @@ O passo a passo completo em PowerShell está documentado em [`AGENTS.md`](./AGEN
 O workflow [`build-apk.yml`](./.github/workflows/build-apk.yml) executa o mesmo processo do build local: `scripts/build.sh` (javac → d8 → apktool → zipalign → `apksigner`, **somente v1 + v2**) e `scripts/release.sh` (**pré-release** no GitHub com o APK e o `.sha256`).
 
 - **Manual:** Actions → *Build and release APK* → *Run workflow* (nota, *stable*, *publish*). Desmarque *publish* para só compilar; o APK fica como artefato do workflow por 30 dias.
-- **Automático:** todo push em `main` que altere os fontes Java, `stubs/` ou os scripts de build publica uma pré-release.
+- **Automático:** **todo push em `main`** compila o APK e, se o build passar, publica como pré-release (tag `v<AAAA.MM.DD>-<sha curto>`). Build com falha não publica nada.
 - As releases são pré-release, a menos que *stable* seja marcado. Não marque como estável antes de testar no carro.
 
 **Configuração única** (Settings → Secrets and variables → Actions → *New repository secret*):
@@ -118,8 +118,8 @@ O workflow [`build-apk.yml`](./.github/workflows/build-apk.yml) executa o mesmo 
 |---|---|
 | `PLATFORM_PK8_B64` | `base64 -w0 tools/platform.pk8` |
 | `PLATFORM_X509_B64` | `base64 -w0 tools/platform.x509.pem` |
-| `STOCK_APK_URL` | URL de download direto do `CanAllInOne.apk` **original** da NWD (SHA-256 `fb43c607…8a92`, conferido pelo build). O APK original não fica neste repositório. |
-| `STOCK_APK_TOKEN` | opcional; enviado como bearer token quando a URL é um asset de release privada do GitHub (URL da API) |
+| `STOCK_APK_URL` | URL da API do `CanAllInOne.apk` **original** da NWD (SHA-256 `fb43c607…8a92`, conferido pelo build). Aqui é um asset da **release em rascunho privada `stock-apk`** (visível só para quem tem escrita): `https://api.github.com/repos/<dono>/<repo>/releases/assets/<id>`. **Nunca publique esse rascunho.** |
+| `STOCK_APK_TOKEN` | opcional; token para o download. Se vazio, o workflow usa o próprio token, que consegue ler o rascunho. |
 
 Confira também Settings → Actions → General → *Workflow permissions* = *Read and write*. Enquanto os secrets não existirem, o workflow falha informando qual está faltando.
 

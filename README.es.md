@@ -109,7 +109,7 @@ El paso a paso completo en PowerShell está en [`AGENTS.md`](./AGENTS.md). En Li
 El workflow [`build-apk.yml`](./.github/workflows/build-apk.yml) ejecuta el mismo proceso que la compilación local: `scripts/build.sh` (javac → d8 → apktool → zipalign → `apksigner`, **solo v1 + v2**) y `scripts/release.sh` (**pre-release** en GitHub con el APK y su `.sha256`).
 
 - **Manual:** Actions → *Build and release APK* → *Run workflow* (nota, *stable*, *publish*). Desmarca *publish* para solo compilar; el APK queda como artefacto del workflow durante 30 días.
-- **Automático:** cada push a `main` que cambie las fuentes Java, `stubs/` o los scripts de compilación publica una pre-release.
+- **Automático:** **cada push a `main`** compila el APK y, si la compilación pasa, lo publica como pre-release (tag `v<AAAA.MM.DD>-<sha corto>`). Una compilación fallida no publica nada.
 - Las releases son pre-release salvo que se marque *stable*. No marques una como estable antes de probarla en el coche.
 
 **Configuración única** (Settings → Secrets and variables → Actions → *New repository secret*):
@@ -118,8 +118,8 @@ El workflow [`build-apk.yml`](./.github/workflows/build-apk.yml) ejecuta el mism
 |---|---|
 | `PLATFORM_PK8_B64` | `base64 -w0 tools/platform.pk8` |
 | `PLATFORM_X509_B64` | `base64 -w0 tools/platform.x509.pem` |
-| `STOCK_APK_URL` | URL de descarga directa del `CanAllInOne.apk` **original** de NWD (SHA-256 `fb43c607…8a92`, verificado por la compilación). El APK original no se guarda en este repositorio. |
-| `STOCK_APK_TOKEN` | opcional; se envía como bearer token cuando la URL es un asset de release privada de GitHub (URL de la API) |
+| `STOCK_APK_URL` | URL de la API del `CanAllInOne.apk` **original** de NWD (SHA-256 `fb43c607…8a92`, verificado por la compilación). Aquí es un asset de la **release borrador privada `stock-apk`** (visible solo para quien tiene escritura): `https://api.github.com/repos/<dueño>/<repo>/releases/assets/<id>`. **Nunca publiques ese borrador.** |
+| `STOCK_APK_TOKEN` | opcional; token para la descarga. Si está vacío, el workflow usa su propio token, que puede leer el borrador. |
 
 Comprueba también Settings → Actions → General → *Workflow permissions* = *Read and write*. Mientras no existan los secrets, el workflow falla indicando cuál falta.
 

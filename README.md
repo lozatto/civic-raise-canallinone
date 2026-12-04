@@ -109,7 +109,7 @@ The full PowerShell walkthrough is in [`AGENTS.md`](./AGENTS.md). On Linux, use 
 The workflow [`build-apk.yml`](./.github/workflows/build-apk.yml) runs the same process as local: `scripts/build.sh` (javac → d8 → apktool → zipalign → `apksigner`, **v1 + v2 only**) and `scripts/release.sh` (GitHub **pre-release** with the APK and its `.sha256`).
 
 - **Manual:** Actions → *Build and release APK* → *Run workflow* (release note, *stable*, *publish*). Untick *publish* to only build; the APK is kept as a workflow artifact for 30 days.
-- **Automatic:** every push to `main` that changes the Java sources, `stubs/` or the build scripts publishes a pre-release.
+- **Automatic:** **every push to `main`** builds the APK and, if the build succeeds, publishes it as a pre-release (tag `v<YYYY.MM.DD>-<short sha>`). A failed build publishes nothing.
 - Releases are pre-releases unless *stable* is ticked. Do not mark one stable before testing it in the car.
 
 **One-time setup** (Settings → Secrets and variables → Actions → *New repository secret*):
@@ -118,8 +118,8 @@ The workflow [`build-apk.yml`](./.github/workflows/build-apk.yml) runs the same 
 |---|---|
 | `PLATFORM_PK8_B64` | `base64 -w0 tools/platform.pk8` |
 | `PLATFORM_X509_B64` | `base64 -w0 tools/platform.x509.pem` |
-| `STOCK_APK_URL` | direct download URL of the **stock** NWD `CanAllInOne.apk` (SHA-256 `fb43c607…8a92`, checked by the build). The stock APK is not stored in this repository. |
-| `STOCK_APK_TOKEN` | optional; sent as a bearer token when the URL is a private GitHub release asset (API URL) |
+| `STOCK_APK_URL` | API URL of the **stock** NWD `CanAllInOne.apk` (SHA-256 `fb43c607…8a92`, checked by the build). Here it is an asset of the **private draft release `stock-apk`** (visible only to people with write access): `https://api.github.com/repos/<owner>/<repo>/releases/assets/<id>`. **Never publish that draft.** |
+| `STOCK_APK_TOKEN` | optional; bearer token for the download. If empty, the workflow uses its own token, which can read the draft. |
 
 Also check Settings → Actions → General → *Workflow permissions* = *Read and write*. Until the secrets exist, the workflow fails with a message saying which one is missing.
 
