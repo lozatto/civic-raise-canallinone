@@ -1,5 +1,6 @@
 name: Build and release APK
 
+# Every push to main builds the APK and, if the build succeeds, publishes it as a GitHub pre-release.
 # Same process as local: scripts/build.sh (javac -> d8 -> apktool -> zipalign -> apksigner v1+v2) and
 # scripts/release.sh (GitHub pre-release with APK + .sha256). Releases are PRE-RELEASES unless "stable" is ticked.
 on:
@@ -19,13 +20,6 @@ on:
         default: true
   push:
     branches: [main]
-    paths:
-      - "rea_source/sources/com/nwd/can/service/impl/**/*.java"
-      - "stubs/**"
-      - "scripts/build.sh"
-      - "scripts/ci-prepare.sh"
-      - "scripts/prepare-workapk.sh"
-      - ".github/workflows/build-apk.yml"
 
 permissions:
   contents: write
@@ -63,7 +57,8 @@ jobs:
           PLATFORM_PK8_B64: ${{ secrets.PLATFORM_PK8_B64 }}
           PLATFORM_X509_B64: ${{ secrets.PLATFORM_X509_B64 }}
           STOCK_APK_URL: ${{ secrets.STOCK_APK_URL }}
-          STOCK_APK_TOKEN: ${{ secrets.STOCK_APK_TOKEN }}
+          # The stock APK is a private asset of the draft release 'stock-apk' of this repo: the job token can read it.
+          STOCK_APK_TOKEN: ${{ secrets.STOCK_APK_TOKEN || github.token }}
         run: bash scripts/ci-prepare.sh
 
       - name: Build only (manual run without publishing)
