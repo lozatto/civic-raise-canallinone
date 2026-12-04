@@ -104,6 +104,29 @@
 
 ---
 
+## GitHub Actions (сборка и релиз в облаке)
+
+Workflow [`build-apk.yml`](./.github/workflows/build-apk.yml) выполняет тот же процесс, что и локальная сборка: `scripts/build.sh` (javac → d8 → apktool → zipalign → `apksigner`, **только v1 + v2**) и `scripts/release.sh` (**пре-релиз** на GitHub с APK и файлом `.sha256`).
+
+- **Вручную:** Actions → *Build and release APK* → *Run workflow* (заметка, *stable*, *publish*). Снимите *publish*, чтобы только собрать; APK сохраняется как артефакт workflow на 30 дней.
+- **Автоматически:** каждый push в `main`, меняющий Java-исходники, `stubs/` или скрипты сборки, публикует пре-релиз.
+- Релизы выходят как пре-релизы, если не отмечено *stable*. Не отмечайте релиз стабильным до проверки в автомобиле.
+
+**Разовая настройка** (Settings → Secrets and variables → Actions → *New repository secret*):
+
+| Secret | Значение |
+|---|---|
+| `PLATFORM_PK8_B64` | `base64 -w0 tools/platform.pk8` |
+| `PLATFORM_X509_B64` | `base64 -w0 tools/platform.x509.pem` |
+| `STOCK_APK_URL` | прямая ссылка на **оригинальный** `CanAllInOne.apk` от NWD (SHA-256 `fb43c607…8a92`, проверяется при сборке). Оригинальный APK в этом репозитории не хранится. |
+| `STOCK_APK_TOKEN` | необязательно; передаётся как bearer-токен, если ссылка ведёт на asset приватного релиза GitHub (URL API) |
+
+Также проверьте Settings → Actions → General → *Workflow permissions* = *Read and write*. Пока секретов нет, workflow завершается ошибкой с указанием, какого не хватает.
+
+APK из облака — это оригинальный APK, декомпилированный с нуля, плюс 5 изменённых классов. Он может отличаться от APK, собранного на давно существующем локальном `work_apk/` с дополнительными правками в других профилях.
+
+---
+
 ## Лицензия
 
 Проект распространяется по лицензии **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)**. См. [`LICENSE`](./LICENSE).

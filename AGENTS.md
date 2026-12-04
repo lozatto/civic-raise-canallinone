@@ -140,3 +140,5 @@ scripts/release.sh "nota curta" --stable             # só quando validado no ca
 - Releases saem como **pré-release** por padrão: nada é considerado validado no carro até teste físico. Não declare uma release como estável sem esse teste.
 - Nunca publique `tools/`, chaves `*.pk8`/`*.pem` ou `work_apk/`. Só o APK assinado e o `.sha256`.
 - Os sources dos 5 arquivos agora são versionados, mas o `.gitignore` (linha 31) ainda ignora o resto de `rea_source/.../service/`; arquivos **novos** nessa pasta precisam de `git add -f`.
+- **GitHub Actions:** `.github/workflows/build-apk.yml` faz o mesmo (manual via *Run workflow* ou automático em push na `main` que altere os fontes). Usa `scripts/ci-prepare.sh`, que baixa o apktool, grava a chave a partir dos secrets `PLATFORM_PK8_B64`/`PLATFORM_X509_B64`, baixa o APK original de `STOCK_APK_URL` (conferido por `scripts/stock-apk.sha256`) e decodifica `work_apk/`. Detalhes de configuração no README.
+- O `.gitignore` usa `/tools/` (ancorado): a regra solta `tools/` escondia `stubs/com/android/tools/`. Não desancore.

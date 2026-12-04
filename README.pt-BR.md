@@ -104,6 +104,29 @@ O passo a passo completo em PowerShell está documentado em [`AGENTS.md`](./AGEN
 
 ---
 
+## GitHub Actions (build e release na nuvem)
+
+O workflow [`build-apk.yml`](./.github/workflows/build-apk.yml) executa o mesmo processo do build local: `scripts/build.sh` (javac → d8 → apktool → zipalign → `apksigner`, **somente v1 + v2**) e `scripts/release.sh` (**pré-release** no GitHub com o APK e o `.sha256`).
+
+- **Manual:** Actions → *Build and release APK* → *Run workflow* (nota, *stable*, *publish*). Desmarque *publish* para só compilar; o APK fica como artefato do workflow por 30 dias.
+- **Automático:** todo push em `main` que altere os fontes Java, `stubs/` ou os scripts de build publica uma pré-release.
+- As releases são pré-release, a menos que *stable* seja marcado. Não marque como estável antes de testar no carro.
+
+**Configuração única** (Settings → Secrets and variables → Actions → *New repository secret*):
+
+| Secret | Valor |
+|---|---|
+| `PLATFORM_PK8_B64` | `base64 -w0 tools/platform.pk8` |
+| `PLATFORM_X509_B64` | `base64 -w0 tools/platform.x509.pem` |
+| `STOCK_APK_URL` | URL de download direto do `CanAllInOne.apk` **original** da NWD (SHA-256 `fb43c607…8a92`, conferido pelo build). O APK original não fica neste repositório. |
+| `STOCK_APK_TOKEN` | opcional; enviado como bearer token quando a URL é um asset de release privada do GitHub (URL da API) |
+
+Confira também Settings → Actions → General → *Workflow permissions* = *Read and write*. Enquanto os secrets não existirem, o workflow falha informando qual está faltando.
+
+O APK da nuvem é o APK original decodificado do zero mais as 5 classes alteradas. Ele pode diferir de um APK feito num `work_apk/` local antigo que tenha alterações extras em outros perfis.
+
+---
+
 ## Licença
 
 Este projeto é distribuído sob a licença **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)** — consulte o arquivo [`LICENSE`](./LICENSE).
