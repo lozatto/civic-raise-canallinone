@@ -57,6 +57,8 @@ Não assuma comportamento de outros perfis (`honda/binary`, `honda/simple`, etc.
 - Sempre passe **`-sourcepath "stubs;rea_source\sources"`** com `stubs` **primeiro**, evitando que o `javac` puxe arquivos quebrados do dump completo do JADX.
 - Filtre apenas os `.class` pertencentes às 5 classes alvo (`CanMonitorLogger`, `CanProtocalUtil`, `CanManager`, `CanSourceManager`, `MediaSessionWatcher` e suas `$*.class`) antes de rodar `d8 --min-api 21`.
 - Sempre faça `zipalign -f -p 4`, assine com `apksigner sign` e confirme `apksigner verify -v` com exit code `0`.
+- **Assinatura: somente v1 (JAR) + v2**, com `tools/platform.pk8` + `tools/platform.x509.pem` (o APK original também é v1+v2). Passe sempre `--v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled false --v4-signing-enabled false`: sem isso o `apksigner` liga o v3 por padrão e o v4 gera um `.idsig`. A verificação deve mostrar `v1: true`, `v2: true`, `v3: false`.
+- **Permissão obrigatória no manifesto:** `android.permission.MEDIA_CONTENT_CONTROL` (o `MediaSessionWatcher` usa `getActiveSessions(null)`). O APK original **não** a declara; um `work_apk/` decodificado do zero fica sem ela e o Spotify/YouTube deixam de aparecer. `scripts/build.sh` injeta a permissão quando falta; no fluxo manual em PowerShell, confirme que `work_apk\AndroidManifest.xml` a contém.
 
 ```powershell
 $ErrorActionPreference = 'Stop'
@@ -105,7 +107,7 @@ Copy-Item -Force "build_smali\smali\com\nwd\can\service\impl\manager\nwd\*" $nwd
 New-Item -ItemType Directory -Force APK_PATCHED | Out-Null
 & java -jar $apktool b work_apk -o unsigned.apk
 & "$bt\zipalign.exe" -f -p 4 unsigned.apk aligned.apk
-& "$bt\apksigner.bat" sign --key tools\platform.pk8 --cert tools\platform.x509.pem --out APK_PATCHED\CanAllInOne.apk aligned.apk
+& "$bt\apksigner.bat" sign --key tools\platform.pk8 --cert tools\platform.x509.pem --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled false --v4-signing-enabled false --out APK_PATCHED\CanAllInOne.apk aligned.apk
 & "$bt\apksigner.bat" verify -v APK_PATCHED\CanAllInOne.apk
 ```
 
@@ -132,6 +134,7 @@ scripts/release.sh "nota curta do que mudou"        # pré-release (padrão)
 scripts/release.sh "nota curta" --stable             # só quando validado no carro
 ```
 
+- Preparo único: `scripts/prepare-workapk.sh` decodifica `APK_ORIGINAL/CanAllInOne.apk` em `work_apk/` (recusa sobrescrever). Depois `scripts/build.sh` faz o resto.
 - `scripts/build.sh` gera o APK a partir dos 5 `.java` commitados, numa **cópia temporária** de `work_apk/`, e grava em `dist/` (ignorado pelo Git). Não toca em `work_apk/`, `APK_PATCHED/` nem `APK_ORIGINAL/`.
 - `scripts/release.sh` exige `gh auth login`, árvore limpa e `HEAD` já enviado (`origin/main`). Tag: `v<AAAA.MM.DD>-<sha curto>`. Anexa o APK e o `.sha256`, e lista os commits desde a release anterior.
 - Releases saem como **pré-release** por padrão: nada é considerado validado no carro até teste físico. Não declare uma release como estável sem esse teste.

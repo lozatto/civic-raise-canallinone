@@ -4,15 +4,18 @@
 # but it works on a TEMP COPY of work_apk/ and writes only to dist/. It never touches work_apk/, APK_PATCHED/
 # or APK_ORIGINAL/.
 #
+# Signature: v1 (JAR) + v2 only, with tools/platform.pk8 + tools/platform.x509.pem (v3/v4 disabled; verified).
 # Usage: scripts/build.sh [output-name.apk]        (default: dist/CanAllInOne-patched.apk)
-# Env:   ANDROID_SDK (default ~/Android/Sdk), BUILD_TOOLS (default 36.0.0), PLATFORM (default android-37.0)
+# Env:   WORK_APK (default work_apk), ANDROID_SDK (default ~/Android/Sdk), BUILD_TOOLS (default 36.0.0), PLATFORM (default android-37.0)
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; cd "$ROOT"
 SDK="${ANDROID_SDK:-$HOME/Android/Sdk}"; BT="$SDK/build-tools/${BUILD_TOOLS:-36.0.0}"
 ANDROID_JAR="$SDK/platforms/${PLATFORM:-android-37.0}/android.jar"
 APKTOOL="$(ls tools/apktool*.jar | head -1)"
 OUT="${1:-dist/CanAllInOne-patched.apk}"
-for f in "$ANDROID_JAR" "$BT/d8" "$BT/zipalign" "$BT/apksigner" "$APKTOOL" tools/platform.pk8 tools/platform.x509.pem work_apk; do
+WORK_APK="${WORK_APK:-work_apk}"
+[ -d "$WORK_APK" ] || { echo "$WORK_APK missing: run scripts/prepare-workapk.sh first" >&2; exit 1; }
+for f in "$ANDROID_JAR" "$BT/d8" "$BT/zipalign" "$BT/apksigner" "$APKTOOL" tools/platform.pk8 tools/platform.x509.pem "$WORK_APK"; do
   [ -e "$f" ] || { echo "missing: $f" >&2; exit 1; }
 done
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
@@ -36,16 +39,44 @@ done < <(find "$T/classes" -name '*.class')
 python3 -c "import zipfile,sys;z=zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED);z.write(sys.argv[2],'classes.dex');z.close()" "$T/dex_only.zip" "$T/dex/classes.dex"
 java -jar "$APKTOOL" d -f -r "$T/dex_only.zip" -o "$T/smali" >/dev/null 2>&1
 
-cp -r work_apk "$T/work"
+cp -r "$WORK_APK" "$T/work"
 RD="$T/work/smali/com/nwd/can/service/impl/carcase/honda/raise"; ND="$T/work/smali_classes2/com/nwd/can/service/impl/manager/nwd"
 for n in CanManager CanProtocalUtil; do rm -f "$RD/$n.smali" "$RD/$n"\$*.smali; done
 for n in CanMonitorLogger CanSourceManager MediaSessionWatcher; do rm -f "$ND/$n.smali" "$ND/$n"\$*.smali; done
 cp -f "$T"/smali/smali/com/nwd/can/service/impl/carcase/honda/raise/* "$RD/"
 cp -f "$T"/smali/smali/com/nwd/can/service/impl/manager/nwd/* "$ND/"
 
+# MediaSessionWatcher needs android.permission.MEDIA_CONTENT_CONTROL (getActiveSessions(null)). The stock manifest does
+# not declare it, so a freshly decoded work_apk/ would silently build an APK without it. Inject it when missing.
+python3 - "$T/work/AndroidManifest.xml" <<'PY'
+import re, sys
+p = sys.argv[1]
+raw = open(p, 'rb').read()
+txt = raw.decode('utf-8')
+perm = 'android.permission.MEDIA_CONTENT_CONTROL'
+if perm in txt:
+    print('manifest: ' + perm + ' already present')
+else:
+    nl = '\r\n' if '\r\n' in txt else '\n'
+    m = re.search(r'([ \t]*)<uses-permission [^>]*/>', txt)
+    if not m:
+        sys.exit('manifest: no <uses-permission> anchor found; cannot inject ' + perm)
+    line = m.group(1) + '<uses-permission android:name="' + perm + '"/>' + nl
+    txt = txt[:m.start()] + line + txt[m.start():]
+    open(p, 'wb').write(txt.encode('utf-8'))
+    print('manifest: injected ' + perm)
+PY
 java -jar "$APKTOOL" b "$T/work" -o "$T/unsigned.apk" >/dev/null
 "$BT/zipalign" -f -p 4 "$T/unsigned.apk" "$T/aligned.apk"
-"$BT/apksigner" sign --key tools/platform.pk8 --cert tools/platform.x509.pem --out "$OUT" "$T/aligned.apk"
-"$BT/apksigner" verify -v "$OUT" | head -3
+# Signing rule: v1 (JAR) + v2 only, same as the stock APK. v3 and v4 are disabled explicitly because apksigner
+# enables v3 by default and v4 writes an .idsig file; neither is wanted here.
+"$BT/apksigner" sign --key tools/platform.pk8 --cert tools/platform.x509.pem \
+  --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled false --v4-signing-enabled false \
+  --out "$OUT" "$T/aligned.apk"
 rm -f "$OUT.idsig"
+VOUT="$("$BT/apksigner" verify -v --min-sdk-version 21 "$OUT")" || { echo "apksigner verify FAILED" >&2; exit 1; }
+echo "$VOUT" | head -4
+echo "$VOUT" | grep -q "v1 scheme (JAR signing): true" || { echo "v1 signature missing" >&2; exit 1; }
+echo "$VOUT" | grep -q "v2 scheme (APK Signature Scheme v2): true" || { echo "v2 signature missing" >&2; exit 1; }
+echo "$VOUT" | grep -q "v3 scheme (APK Signature Scheme v3): true" && { echo "unexpected v3 signature" >&2; exit 1; }
 echo "built: $OUT ($(du -h "$OUT" | cut -f1))  sha256=$(sha256sum "$OUT" | cut -d' ' -f1)"
