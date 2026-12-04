@@ -1,0 +1,96 @@
+name: Build and release APK
+
+# Same process as local: scripts/build.sh (javac -> d8 -> apktool -> zipalign -> apksigner v1+v2) and
+# scripts/release.sh (GitHub pre-release with APK + .sha256). Releases are PRE-RELEASES unless "stable" is ticked.
+on:
+  workflow_dispatch:
+    inputs:
+      note:
+        description: "Short release note"
+        required: false
+        default: ""
+      stable:
+        description: "Mark as stable (only after validation in the car)"
+        type: boolean
+        default: false
+      publish:
+        description: "Publish a GitHub release (untick to only build and keep the APK as a workflow artifact)"
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths:
+      - "rea_source/sources/com/nwd/can/service/impl/**/*.java"
+      - "stubs/**"
+      - "scripts/build.sh"
+      - "scripts/ci-prepare.sh"
+      - "scripts/prepare-workapk.sh"
+      - ".github/workflows/build-apk.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ANDROID_SDK: /usr/local/lib/android/sdk
+      BUILD_TOOLS: "36.0.0"
+      PLATFORM: android-37.0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK packages
+        run: |
+          yes | "$ANDROID_SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_SDK/cmdline-tools/latest/bin/sdkmanager" "build-tools;${BUILD_TOOLS}" "platforms;${PLATFORM}" >/dev/null
+
+      - name: Prepare tools, signing key and stock APK
+        env:
+          PLATFORM_PK8_B64: ${{ secrets.PLATFORM_PK8_B64 }}
+          PLATFORM_X509_B64: ${{ secrets.PLATFORM_X509_B64 }}
+          STOCK_APK_URL: ${{ secrets.STOCK_APK_URL }}
+          STOCK_APK_TOKEN: ${{ secrets.STOCK_APK_TOKEN }}
+        run: bash scripts/ci-prepare.sh
+
+      - name: Build only (manual run without publishing)
+        if: github.event_name == 'workflow_dispatch' && !inputs.publish
+        run: |
+          bash scripts/build.sh "dist/CanAllInOne-$(date +%Y.%m.%d)-$(git rev-parse --short HEAD).apk"
+          cd dist && sha256sum *.apk | tee SHA256SUMS
+
+      - name: Build and publish release
+        if: github.event_name == 'push' || inputs.publish
+        env:
+          NOTE: ${{ inputs.note }}
+          STABLE: ${{ inputs.stable }}
+        run: |
+          args=()
+          [ -z "${NOTE:-}" ] || args+=("$NOTE")
+          [ "${STABLE:-false}" != "true" ] || args+=(--stable)
+          bash scripts/release.sh "${args[@]}"
+
+      - name: Keep the APK as a workflow artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: CanAllInOne-apk
+          path: |
+            dist/*.apk
+            dist/*.sha256
+            dist/SHA256SUMS
+          if-no-files-found: ignore
+          retention-days: 30

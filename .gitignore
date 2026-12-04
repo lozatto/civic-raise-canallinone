@@ -10,7 +10,7 @@ aligned.apk
 APK_ORIGINAL/
 APK_PATCHED/
 work_apk/
-tools/
+/tools/
 libs/
 *.apk
 *.dex
