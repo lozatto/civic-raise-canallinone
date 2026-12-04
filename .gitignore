@@ -52,3 +52,6 @@ rea_source/sources/com/nwd/can/service/impl/manager/*
 Thumbs.db
 .idea/
 *.iml
+
+# Release output
+dist/

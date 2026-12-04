@@ -120,3 +120,20 @@ New-Item -ItemType Directory -Force APK_PATCHED | Out-Null
   - `MEDIA` / `MEDIA_SKIP` — metadados capturados pelo `MediaSessionWatcher`
   - `RX` / `ERR_RX` — frames recebidos da caixinha CAN e eventuais exceções de parsing
 - Nunca adicione logs em caminhos de alta frequência sem deduplicação (ex.: callbacks repetidos do Spotify), pois `CanMonitorLogger` faz I/O síncrono e pode travar a main thread.
+
+---
+
+## 6. Release no GitHub (padrão: toda alteração que entra no APK gera uma release)
+
+Depois de **commitar e dar push** de qualquer mudança que afete o APK:
+
+```bash
+scripts/release.sh "nota curta do que mudou"        # pré-release (padrão)
+scripts/release.sh "nota curta" --stable             # só quando validado no carro
+```
+
+- `scripts/build.sh` gera o APK a partir dos 5 `.java` commitados, numa **cópia temporária** de `work_apk/`, e grava em `dist/` (ignorado pelo Git). Não toca em `work_apk/`, `APK_PATCHED/` nem `APK_ORIGINAL/`.
+- `scripts/release.sh` exige `gh auth login`, árvore limpa e `HEAD` já enviado (`origin/main`). Tag: `v<AAAA.MM.DD>-<sha curto>`. Anexa o APK e o `.sha256`, e lista os commits desde a release anterior.
+- Releases saem como **pré-release** por padrão: nada é considerado validado no carro até teste físico. Não declare uma release como estável sem esse teste.
+- Nunca publique `tools/`, chaves `*.pk8`/`*.pem` ou `work_apk/`. Só o APK assinado e o `.sha256`.
+- Os sources dos 5 arquivos agora são versionados, mas o `.gitignore` (linha 31) ainda ignora o resto de `rea_source/.../service/`; arquivos **novos** nessa pasta precisam de `git add -f`.
