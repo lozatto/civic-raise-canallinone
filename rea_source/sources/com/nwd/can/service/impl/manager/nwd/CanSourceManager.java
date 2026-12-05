@@ -258,7 +258,10 @@ public class CanSourceManager implements ISourceManager {
                             }
                             if (CanSourceManager.this.mSourceChangeListener != null) {
                                 for (ISourceManager.ICanSourceChangeListener listener : new ArrayList<>(CanSourceManager.this.mSourceChangeListener)) {
-                                    listener.onCanSourceChange(255);
+                                    try {
+                                        listener.onCanSourceChange(255);
+                                    } catch (Exception ignored) {
+                                    }
                                 }
                             }
                             return;
@@ -268,25 +271,43 @@ public class CanSourceManager implements ISourceManager {
                         }
                         if (CanSourceManager.this.mBtInfo.getmBtState() >= 2) {
                             for (ISourceManager.ICanSourceChangeListener iCanSourceChangeListener : new ArrayList<>(CanSourceManager.this.mSourceChangeListener)) {
-                                iCanSourceChangeListener.onCanSourceChange(-125);
-                                iCanSourceChangeListener.onCanSourceChange(-125, CanSourceManager.this.mBtInfo);
+                                try {
+                                    iCanSourceChangeListener.onCanSourceChange(-125);
+                                } catch (Exception ignored) {
+                                }
+                                try {
+                                    iCanSourceChangeListener.onCanSourceChange(-125, CanSourceManager.this.mBtInfo);
+                                } catch (Exception ignored) {
+                                }
                             }
                             return;
                         }
                         for (ISourceManager.ICanSourceChangeListener listener : new ArrayList<>(CanSourceManager.this.mSourceChangeListener)) {
-                            listener.onCanSourceChange(CanSourceManager.this.mSourceId);
+                            try {
+                                listener.onCanSourceChange(CanSourceManager.this.mSourceId);
+                            } catch (Exception ignored) {
+                            }
                         }
                         if (CanSourceManager.this.isCurrentSource(4)) {
                             for (ISourceManager.ICanSourceChangeListener listener : new ArrayList<>(CanSourceManager.this.mSourceChangeListener)) {
-                                listener.onCanSourceChange(4, CanSourceManager.this.mRadio);
+                                try {
+                                    listener.onCanSourceChange(4, CanSourceManager.this.mRadio);
+                                } catch (Exception ignored) {
+                                }
                             }
                         } else if (CanSourceManager.this.isCurrentSource(-125)) {
                             for (ISourceManager.ICanSourceChangeListener listener : new ArrayList<>(CanSourceManager.this.mSourceChangeListener)) {
-                                listener.onCanSourceChange(-125, CanSourceManager.this.mBtInfo);
+                                try {
+                                    listener.onCanSourceChange(-125, CanSourceManager.this.mBtInfo);
+                                } catch (Exception ignored) {
+                                }
                             }
                         } else if (CanSourceManager.hasMediaInfoSrcToCan(CanSourceManager.this.mSourceId, CanSourceManager.this.mMediaInfo.getTotalNum(), CanSourceManager.this.mMediaInfo.getAppId())) {
                             for (ISourceManager.ICanSourceChangeListener listener : new ArrayList<>(CanSourceManager.this.mSourceChangeListener)) {
-                                listener.onCanSourceChange(CanSourceManager.this.mSourceId, CanSourceManager.this.mMediaInfo);
+                                try {
+                                    listener.onCanSourceChange(CanSourceManager.this.mSourceId, CanSourceManager.this.mMediaInfo);
+                                } catch (Exception ignored) {
+                                }
                             }
                         }
                         MediaSessionWatcher wakeWatcher = MediaSessionWatcher.getInstance(CanSourceManager.this.mContext);
@@ -511,9 +532,14 @@ public class CanSourceManager implements ISourceManager {
             CanSourceManager.this.mBtInfo.setmNumber(str);
             CanSourceManager.this.mBtInfo.setmBtCallName(str2);
             CanSourceManager.this.mBtInfo.setmBtDeviceName(str3);
-            Iterator it = CanSourceManager.this.mSourceChangeListener.iterator();
-            while (it.hasNext()) {
-                ((ISourceManager.ICanSourceChangeListener) it.next()).onCanSourceChange(-125, CanSourceManager.this.mBtInfo);
+            if (CanSourceManager.this.mSourceChangeListener == null) {
+                return;
+            }
+            for (ISourceManager.ICanSourceChangeListener listener : new ArrayList<>(CanSourceManager.this.mSourceChangeListener)) {
+                try {
+                    listener.onCanSourceChange(-125, CanSourceManager.this.mBtInfo);
+                } catch (Exception ignored) {
+                }
             }
         }
     };

@@ -131,12 +131,12 @@ public class MediaSessionWatcher {
         if (this.mStarted) {
             return;
         }
-        this.mStarted = true;
         CanMonitorLogger.init(this.mContext);
         try {
             this.mSessionManager = (MediaSessionManager) this.mContext.getSystemService(Context.MEDIA_SESSION_SERVICE);
             if (this.mSessionManager == null) {
                 ALog.print("MediaSessionWatcher: MediaSessionManager null");
+                scheduleStartRetry("session-manager-null");
                 return;
             }
             MediaSessionManager.OnActiveSessionsChangedListener listener = new MediaSessionManager.OnActiveSessionsChangedListener() {
@@ -147,11 +147,37 @@ public class MediaSessionWatcher {
             };
             this.mSessionManager.addOnActiveSessionsChangedListener(listener, (ComponentName) null, this.mMainHandler);
             List<MediaController> active = this.mSessionManager.getActiveSessions((ComponentName) null);
+            this.mStarted = true;
             updateControllers(active);
             ALog.print("MediaSessionWatcher: started successfully");
+            if (this.mStartRetries > 0) {
+                CanMonitorLogger.log("MEDIA_STATE", "seq=0 watcher started after retries=" + this.mStartRetries);
+            }
         } catch (Throwable t) {
             ALog.print("MediaSessionWatcher start error: " + t.getMessage());
+            scheduleStartRetry(t.getClass().getSimpleName());
         }
+    }
+
+    private int mStartRetries = 0;
+
+    /** Early boot: MediaSessionManager or MEDIA_CONTENT_CONTROL may not be ready. Retry up to 10x, every 3 s. */
+    private void scheduleStartRetry(String reason) {
+        if (this.mStarted || this.mStartRetries >= 10) {
+            if (!this.mStarted && this.mStartRetries == 10) {
+                this.mStartRetries++; // log the give-up only once
+                CanMonitorLogger.log("MEDIA_FILTER", "seq=0 ch=start reason=gave-up-after-10-retries last=" + reason);
+            }
+            return;
+        }
+        this.mStartRetries++;
+        CanMonitorLogger.log("MEDIA_FILTER", "seq=0 ch=start reason=retry-" + this.mStartRetries + ":" + reason);
+        this.mMainHandler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                start();
+            }
+        }, 3000L);
     }
 
     private synchronized void updateControllers(List<MediaController> controllers) {
@@ -164,6 +190,7 @@ public class MediaSessionWatcher {
         this.mCallbacks.clear();
 
         if (controllers == null || controllers.isEmpty()) {
+            this.mActiveController = null;
             return;
         }
 
@@ -329,6 +356,19 @@ public class MediaSessionWatcher {
                 }
             }
 
+            if (artist == null || artist.trim().isEmpty()) {
+                String aa = metadata.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST);
+                if (aa != null && aa.trim().length() > 0) {
+                    artist = aa.trim();
+                }
+            }
+            if (artist == null || artist.trim().isEmpty()) {
+                String au = metadata.getString(MediaMetadata.METADATA_KEY_AUTHOR);
+                if (au != null && au.trim().length() > 0) {
+                    artist = au.trim();
+                }
+            }
+
             int state = -1;
             try {
                 PlaybackState pbs = controller != null ? controller.getPlaybackState() : null;
@@ -456,6 +496,11 @@ public class MediaSessionWatcher {
         String key = keyPkg + "|" + safeTitle + "|" + safeArtist + "|" + safeAlbum;
         if (key.equals(this.mLastTrack)) {
             logFilter(seq, ch, safePkg, merged ? "dedup-track(merged)" : "dedup-track");
+            return;
+        }
+        if (sm.mSourceChangeListener == null || sm.mSourceChangeListener.isEmpty()) {
+            // CAN manager not registered yet (boot/wake): do not remember the track, or it would be dedup'ed forever.
+            logFilter(seq, ch, safePkg, "no-listener");
             return;
         }
         this.mLastTrack = key;
