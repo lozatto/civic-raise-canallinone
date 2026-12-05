@@ -341,7 +341,10 @@ public class CanSourceManager implements ISourceManager {
                 if (CanSourceManager.this.mSourceChangeListener == null || CanSourceManager.this.mPowerState == 0) {
                     return;
                 }
-                if (CanSourceManager.this.mSourceId != 4) {
+                // Stock behaviour: a frequency broadcast only selects Radio when the source is still unknown (-1, boot).
+                // "!= 4" made every periodic frequency broadcast steal the source from USB/Spotify (C0 01 01 <-> C0 08 13
+                // ping-pong). Real entries into Radio arrive through ACTION_CHANGE_SOURCE / ACTION_APP_IN_OUT.
+                if (CanSourceManager.this.mSourceId == -1) {
                     CanSourceManager.this.mSourceId = 4;
                     CanMonitorLogger.log("RADIO", "switch to Radio(4) freq=" + frequency.getFrequency());
                     CanSourceManager.this.notifySourceChange(CanSourceManager.this.mSourceId);
